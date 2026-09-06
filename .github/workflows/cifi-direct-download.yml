@@ -1,0 +1,57 @@
+name: CI-FI Direct Download Link
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/cifi-direct-download.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  rehost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download exact completed CI-FI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/cifi
+          gh run download 34002288468 \
+            --repo CyborPunk-2077/SANGAM \
+            --name 'CI-FI-Horror-Static-Final-HQ' \
+            --dir /tmp/cifi
+          FILE="$(find /tmp/cifi -type f -name '*.mp4' -print -quit)"
+          test -n "$FILE"
+          echo "CI_FILE=$FILE" >> "$GITHUB_ENV"
+          ls -lh "$FILE"
+
+      - name: Upload exact MP4 to direct public host
+        run: |
+          curl --fail --show-error --location \
+            --retry 3 --retry-delay 10 \
+            --progress-bar \
+            -F "file=@${CI_FILE}" \
+            https://upload.gofile.io/uploadfile \
+            -o /tmp/gofile.json
+          cat /tmp/gofile.json
+
+      - name: Print download page
+        run: |
+          python3 - <<'PY'
+          import json, os
+          p='/tmp/gofile.json'
+          data=json.load(open(p,'r',encoding='utf-8'))
+          if data.get('status') != 'ok':
+              raise SystemExit(f'GoFile upload failed: {data}')
+          d=data.get('data', {})
+          link=d.get('downloadPage') or d.get('downloadPageUrl')
+          if not link:
+              raise SystemExit(f'No download page returned: {data}')
+          print('CI-FI DIRECT DOWNLOAD:', link)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
+              f.write(f'# CI-FI direct download\n\n{link}\n')
+          PY
