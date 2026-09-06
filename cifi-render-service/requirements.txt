@@ -1,0 +1,5 @@
+Flask==3.1.1
+requests==2.32.5
+beautifulsoup4==4.13.5
+playwright==1.55.0
+Pillow==11.3.0
