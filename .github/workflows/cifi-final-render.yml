@@ -1,6 +1,10 @@
 name: CI-FI Final Render
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/cifi-final-render.yml'
   workflow_dispatch:
   schedule:
     - cron: '47,52,57 0 6 9 *'
